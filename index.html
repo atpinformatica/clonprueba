@@ -183,6 +183,18 @@
                 </button>
             </div>
 
+            <!-- MODO DE EDICION DEL ADMINISTRADOR PRINCIPAL -->
+            <div id="modo-edicion-admin" class="modo-edicion-admin" style="display:none;">
+                <div>
+                    <strong><i class="fas fa-user-shield"></i> Modo de edición del administrador principal</strong>
+                    <div class="modo-edicion-detalle">/admin32/@cpem32.edu.ar &middot; <span id="txt-modo-edicion-admin">MODO SOLO LECTURA</span></div>
+                    <p>El administrador principal inicia en solo lectura. Active el modo edición cuando necesite modificar calificaciones y desactívelo cuando termine. El cambio se guarda en el sistema y afecta al panel de calificaciones.</p>
+                </div>
+                <button id="btn-toggle-edicion-admin" class="btn-toggle-edicion" onclick="toggleEdicionAdminUI()">
+                    <i class="fas fa-lock"></i> Activar edición
+                </button>
+            </div>
+
             <!-- CONFIGURACION DE FECHAS LIMITE -->
             <div class="fechas-section" style="background:#fff3cd; border:1px solid #ffc107; border-radius:8px; padding:15px; margin:15px 0;">
                 <h4 style="margin:0 0 10px 0; color:#856404;"><i class="fas fa-calendar-alt"></i> Fechas Limite de Carga</h4>
