@@ -37,6 +37,7 @@ let tabActual = 'espacios';
 let memoriaGlobal = {};
 let datosSheetsCargados = false;
 let sesionActual = null;
+let adminEdicionActiva = false;
 let mainTabActual = 'calificaciones';
 let editandoCorreo = '';
 let editandoRol = '';
@@ -50,6 +51,12 @@ let fechasLimite = {};
 let llavesGuardadas = new Set();
 let _callbackDescargarComprobante = null;
 const URL_WEB_APP = 'https://script.google.com/macros/s/AKfycbxnS9qNjshBrI81t9IzVON9E4EzZYLivWpM2Vb8tbWc600mzIBeAdER2EcnXj_v3SV9EA/exec';
+const ADMIN_PRINCIPAL_EMAIL = '/admin32/@cpem32.edu.ar';
+const CLAVE_EDICION_ADMIN = 'admin_edicion_calificaciones';
+
+function esAdminPrincipalSesion_() {
+    return !!sesionActual && String(sesionActual.correo || '').trim().toLowerCase() === ADMIN_PRINCIPAL_EMAIL.toLowerCase();
+}
 
 async function fetchConReintento(url, options, maxIntentos = 3) {
   for (let i = 0; i < maxIntentos; i++) {
@@ -377,6 +384,36 @@ async function precargarAlumnosDesdeSheets() {
     }
 }
 
+// Lee del servidor si el admin principal habilitó la edición de calificaciones.
+// El estado real SIEMPRE se consulta a Sheets; el navegador solo refleja la UI.
+async function cargarEstadoEdicionAdmin() {
+    adminEdicionActiva = false;
+    if (!esAdminPrincipalSesion_()) return;
+    try {
+        const url = `${URL_WEB_APP}?action=obtenerConfig&clave=${encodeURIComponent(CLAVE_EDICION_ADMIN)}`;
+        const resp = await fetch(url, { method: 'GET', mode: 'cors' });
+        const res = await resp.json();
+        adminEdicionActiva = !!(res.success && (res.valor === 'si' || res.valor === true));
+    } catch (e) {
+        adminEdicionActiva = false;
+    }
+}
+
+function actualizarControlEdicionAdmin() {
+    const cont = document.getElementById('modo-edicion-admin');
+    if (!cont) return;
+    cont.style.display = esAdminPrincipalSesion_() ? 'flex' : 'none';
+    const txt = document.getElementById('txt-modo-edicion-admin');
+    const btn = document.getElementById('btn-toggle-edicion-admin');
+    if (txt) txt.textContent = adminEdicionActiva ? 'MODO EDICIÓN ACTIVO' : 'MODO SOLO LECTURA';
+    if (btn) {
+        btn.innerHTML = adminEdicionActiva
+            ? '<i class="fas fa-lock-open"></i> Desactivar edición'
+            : '<i class="fas fa-lock"></i> Activar edición';
+        btn.className = 'btn-toggle-edicion' + (adminEdicionActiva ? ' activo' : '');
+    }
+}
+
 async function iniciarApp() {
     if (!sesionActual) return;
     // Sesiones creadas antes de la actualización de seguridad no tienen token.
@@ -393,7 +430,8 @@ async function iniciarApp() {
         cargarRecursantes(),
         cargarFrasesConfig(),
         cargarFechasLimiteGlobal(),
-        cargarDesdeSheetsAlIniciar()
+        cargarDesdeSheetsAlIniciar(),
+        cargarEstadoEdicionAdmin()
     ]);
 
     document.getElementById('session-email').textContent = sesionActual.correo;
@@ -425,11 +463,12 @@ function configurarUIporRol() {
     const esCualquierPreceptor = esJefePreceptor || esPreceptor;
 
     if (esAdmin) {
+        const adminPuedeEditar = esAdminPrincipalSesion_() && adminEdicionActiva;
         tabEspacios.style.display = 'inline-flex';
         tabGestion.style.display = 'inline-flex';
         tabAlumnos.style.display = 'inline-flex';
-        accionesGuardar.style.display = 'none';
-        avisoReadonly.style.display = 'block';
+        accionesGuardar.style.display = adminPuedeEditar ? 'flex' : 'none';
+        avisoReadonly.style.display = adminPuedeEditar ? 'none' : 'block';
         if (dangerZone) dangerZone.style.display = 'block';
     } else if (esJefePreceptor) {
         tabEspacios.style.display = 'none';
@@ -453,6 +492,7 @@ function configurarUIporRol() {
         avisoReadonly.style.display = 'none';
         if (dangerZone) dangerZone.style.display = 'none';
     }
+    actualizarControlEdicionAdmin();
 }
 
 function switchMainTab(tab) {
@@ -1307,10 +1347,12 @@ async function guardarEnGoogleSheets() {
 
 function verificarPermisoEdicion(materia, curso) {
     if (!sesionActual) return false;
-    // asesoria@cpem32.edu.ar solo lectura en calificaciones
+    // asesoria@cpem32.edu.ar siempre en solo lectura.
     if (sesionActual.correo === 'asesoria@cpem32.edu.ar') return false;
     const rol = sesionActual.rol;
-    // El administrador es de solo lectura (igual que la UI y el README).
+    // El admin principal solo edita cuando activó el modo desde Gestión Usuarios.
+    if (esAdminPrincipalSesion_() && adminEdicionActiva) return true;
+    // El resto de los administradores permanece en solo lectura.
     if (rol === 'admin') return false;
     if (rol === 'jefe_preceptor' || rol === 'sub_jefe_preceptor' || rol === 'preceptor') {
         return false;
@@ -1443,6 +1485,11 @@ function renderizarTablaUsuarios(usuarios, sistemaActivo) {
         let acciones = '';
         const esAdminGestionTabla = sesionActual.rol === 'admin';
         const esJefePreceptorTabla = sesionActual.rol === 'jefe_preceptor' || sesionActual.rol === 'sub_jefe_preceptor';
+        if (esAdminPrincipal && esAdminPrincipalSesion_()) {
+            acciones += `<button class="btn-action ${adminEdicionActiva ? 'btn-edicion-activa' : 'btn-edicion-inactiva'}" onclick="toggleEdicionAdminUI()" title="Activar o desactivar la edición de calificaciones del administrador principal">
+                <i class="fas fa-${adminEdicionActiva ? 'lock-open' : 'lock'}"></i> ${adminEdicionActiva ? 'Desactivar edición' : 'Activar edición'}
+            </button>`;
+        }
         if (esAdminGestionTabla) {
             if (u.rol === 'docente' || u.rol === 'preceptor' || u.rol === 'jefe_preceptor' || u.rol === 'sub_jefe_preceptor' || (u.rol === 'admin' && !esAdminPrincipal)) {
                 acciones += `<button class="btn-action btn-edit-mat" onclick="abrirModalMaterias(${jsArg(u.correo)})"><i class="fas fa-book"></i></button>`;
@@ -1484,6 +1531,35 @@ async function toggleUsuarioActivo(correo, activo) {
     } catch (err) {
         alert('Error de conexion');
         cargarListaUsuarios();
+    }
+}
+
+async function toggleEdicionAdminUI() {
+    if (!esAdminPrincipalSesion_()) return;
+    const nuevoEstado = !adminEdicionActiva;
+    if (nuevoEstado && !confirm('¿Activar el modo edición? El administrador principal podrá modificar calificaciones hasta que vuelva a desactivarlo.')) {
+        return;
+    }
+    try {
+        const resp = await fetch(URL_WEB_APP, {
+            method: 'POST', mode: 'cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'toggleEdicionAdmin', correoAdmin: sesionActual.correo, habilitar: nuevoEstado })
+        });
+        const res = await resp.json();
+        if (!res.success) {
+            mostrarToast(res.error || 'No se pudo cambiar el modo', 'error');
+            return;
+        }
+        adminEdicionActiva = !!res.habilitado;
+        configurarUIporRol();
+        if (mainTabActual === 'calificaciones' && typeof cargarAlumnos === 'function') cargarAlumnos();
+        if (typeof cargarListaUsuarios === 'function' && mainTabActual === 'gestion') cargarListaUsuarios();
+        mostrarToast(adminEdicionActiva
+            ? 'Modo edición activado. Ya puede guardar calificaciones.'
+            : 'Modo solo lectura activado.', 'success');
+    } catch (err) {
+        mostrarToast('Error de conexión al cambiar el modo', 'error');
     }
 }
 
