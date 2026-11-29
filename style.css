@@ -166,7 +166,7 @@ body {
     opacity: 0.9;
 }
 
-#btn-logout {
+#btn-logout, #btn-mi-password {
     background: rgba(255,255,255,0.15);
     border: 1px solid rgba(255,255,255,0.3);
     color: white;
@@ -179,7 +179,7 @@ body {
     align-items: center;
     gap: 5px;
 }
-#btn-logout:hover { background: rgba(255,255,255,0.25); }
+#btn-logout:hover, #btn-mi-password:hover { background: rgba(255,255,255,0.25); }
 
 /* ============ TABS PRINCIPALES ============ */
 .tabs-container { display: flex; gap: 5px; margin-bottom: 0; }
