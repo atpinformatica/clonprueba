@@ -206,6 +206,17 @@ function cursoPerteneceAlTurno(curso, turno) {
         .some(c => normalizarCurso(c) === normalizarCurso(curso));
 }
 
+// Unifica los formatos de periodo que pueden estar guardados en Sheets.
+function canonicoPeriodo_(valor) {
+    const s = String(valor == null ? '' : valor).toUpperCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+    const numero = (s.match(/^([12])/) || [''])[1];
+    if (s.includes('BIMESTRE')) return numero ? numero + '_Bimestre' : s;
+    if (s.includes('CUATRIMESTRE')) return numero || s;
+    return s;
+}
+
 /**
  * Carga todos los datos guardados desde Google Sheets al iniciar la app.
  * Usa el nombre normalizado como clave de búsqueda para evitar fallos
@@ -230,10 +241,8 @@ async function cargarDesdeSheetsAlIniciar() {
         let noEncontrados = [];
 
         filas.forEach(item => {
-            // Normalizar periodo: Sheets guarda "1er Cuatrimestre", la app usa "1"
-            let periodoInterno = item.periodo;
-            if (item.periodo === "1er Cuatrimestre") periodoInterno = "1";
-            if (item.periodo === "2do Cuatrimestre")  periodoInterno = "2";
+            // Sheets convive con "1", "1er Cuatrimestre", "1er_Cuatrimestre", etc.
+            const periodoInterno = canonicoPeriodo_(item.periodo);
 
             const llave = `${item.turno}-${item.curso}-${item.materia}-${periodoInterno}`;
 
