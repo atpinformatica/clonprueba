@@ -12,7 +12,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-<base target="_blank">
 </head>
 <body>
 
@@ -54,6 +53,7 @@
             </div>
             <div class="header-session">
                 <span id="session-user-display"><i class="fas fa-user"></i> <span id="session-email"></span> (<span id="session-rol"></span>)</span>
+                <button id="btn-mi-password" onclick="abrirMiPassword()"><i class="fas fa-key"></i> Mi contraseña</button>
                 <button id="btn-logout" onclick="cerrarSesion()"><i class="fas fa-sign-out-alt"></i> Cerrar Sesion</button>
             </div>
         </header>
@@ -550,7 +550,7 @@
                 <p id="cambiar-pass-usuario" style="font-weight:bold; margin-bottom:10px;"></p>
                 <div class="form-group">
                     <label>Nueva contrasena</label>
-                    <input type="password" id="nueva-password-input" placeholder="Minimo 4 caracteres">
+                    <input type="password" id="nueva-password-input" placeholder="Mínimo 6 caracteres">
                 </div>
                 <div class="form-group">
                     <label>Confirmar contrasena</label>
@@ -796,12 +796,12 @@
           <select id="informe-periodo" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;margin-top:4px;">
             <option value="">Seleccione período</option>
             <optgroup label="── Cuatrimestral ──">
-              <option value="1er Cuatrimestre">1er Cuatrimestre</option>
-              <option value="2do Cuatrimestre">2do Cuatrimestre</option>
+              <option value="1">1er Cuatrimestre</option>
+              <option value="2">2do Cuatrimestre</option>
             </optgroup>
             <optgroup label="── Bimestral ──">
-              <option value="1er Bimestre">1er Bimestre</option>
-              <option value="2do Bimestre">2do Bimestre</option>
+              <option value="1_Bimestre">1er Bimestre</option>
+              <option value="2_Bimestre">2do Bimestre</option>
             </optgroup>
           </select>
         </div>
