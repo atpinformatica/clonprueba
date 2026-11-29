@@ -249,6 +249,26 @@
     🖨️ Imprimir / Guardar PDF
   </button>
   <script>
+    /**
+     * Limpieza defensiva del HTML guardado en localStorage.
+     * El informe lo genera la propia app con datos ya escapados, pero se
+     * elimina cualquier etiqueta/atributo capaz de ejecutar codigo.
+     */
+    function sanitizarHTML(html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script,iframe,object,embed,link,meta,base,form,input,button').forEach(function(n) { n.remove(); });
+      doc.querySelectorAll('*').forEach(function(el) {
+        Array.prototype.slice.call(el.attributes).forEach(function(attr) {
+          var nombre = attr.name.toLowerCase();
+          var valor = String(attr.value || '').replace(/\s+/g, '').toLowerCase();
+          var esEvento = nombre.indexOf('on') === 0;
+          var esUrlPeligrosa = valor.indexOf('javascript:') === 0 || valor.indexOf('data:text/html') === 0;
+          if (esEvento || esUrlPeligrosa) el.removeAttribute(attr.name);
+        });
+      });
+      return doc.body.innerHTML;
+    }
+
     window.addEventListener('load', function() {
       try {
         var html = localStorage.getItem('sia_informe_html');
@@ -259,7 +279,7 @@
           return;
         }
         var contenido = document.getElementById('contenido');
-        contenido.innerHTML = html;
+        contenido.innerHTML = sanitizarHTML(html);
         contenido.style.display = 'block';
         document.getElementById('cargando').style.display = 'none';
         document.getElementById('btn-imprimir').style.display = 'block';
@@ -268,8 +288,12 @@
 
         autoFitPaginas();
       } catch(e) {
-        document.getElementById('cargando').innerHTML =
-          '<p style="color:#c00;">Error al cargar: ' + e.message + '</p>';
+        var cargando = document.getElementById('cargando');
+        cargando.textContent = '';
+        var p = document.createElement('p');
+        p.style.color = '#c00';
+        p.textContent = 'Error al cargar: ' + e.message;
+        cargando.appendChild(p);
       }
     });
 
